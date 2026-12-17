@@ -37,11 +37,6 @@ const B1_50 = document.querySelector('#B1_50');
 const B2_50 = document.querySelector('#B2_50');
 const B3_50 = document.querySelector('#B3_50');
 
-const A = document.querySelector('#A');
-const A1 = document.querySelector('#A1');
-const A2 = document.querySelector('#A2');
-const A3 = document.querySelector('#A3');
-
 const piego2 = document.querySelector('#piego2');
 const piego5 = document.querySelector('#piego5');
 
@@ -242,22 +237,6 @@ function calculateStamps() {
             t = facialDen['B3_50'].nome;
             break
 
-        case A.checked:
-            v = facialDen['A'].valore;
-            t = facialDen['A'].nome;
-            break
-        case A1.checked:
-            v = facialDen['A1'].valore;
-            t = facialDen['A1'].nome;
-            break
-        case A2.checked:
-            v = facialDen['A2'].valore;
-            t = facialDen['A2'].nome;
-            break
-        case A3.checked:
-            v = facialDen['A3'].valore;
-            t = facialDen['A3'].nome;
-            break
         case piego2.checked:
             v = 145;
             t = "Piego di libri 2kg";
