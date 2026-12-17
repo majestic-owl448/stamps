@@ -66,10 +66,22 @@ const stampValue = document.querySelector('#valore')
 const stampQuantity = document.querySelector('#quantity')
 const buttonContainer = document.querySelector('#button-container')
 const spanTotal = document.querySelector("span#total")
+function lireToCents(amount) {
+    const cents = Math.floor(amount * 10000 / 193627)
+    // Compare in Lire so a half-cent at L.1936.27 per euro cannot round down due to floating-point error.
+    const halfway = (2 * cents + 1) * 193627 / 20000
+    return amount >= halfway ? cents + 1 : cents
+}
+
 function retrieveStamps() {
     myStamps = JSON.parse(localStorage.getItem('__myStamps')) ?? []
     myStamps = myStamps.filter(({ number }) => number > 0)
         .map((stamp) => {
+            // Migrate saved Lire stamps from fractional cents using the original denomination.
+            if (stamp.face_value.startsWith('L.')) {
+                stamp.value = lireToCents(stamp.face_value.slice(2))
+                return stamp
+            }
             const copy = letterStamps.map(x => x.toLowerCase())
             if (copy.includes(stamp.face_value.toLowerCase())) {
                 stamp.value = facialDen[Object.keys(facialDen).find(key => stamp.face_value.toLowerCase() === facialDen[key].nome.toLowerCase())].valore;
@@ -108,7 +120,7 @@ function showStamps() {
     let html = '<legend>lista francobolli</legend><table><tr><td>valore facciale</td><td>valore (€)</td><td>quantità</td><td>valore totale</td><td><label><input type=radio id=radio name=stamp onclick="francobollo_da_usare = null" checked>Seleziona nessun francobollo</label></td></tr>'
     for (let stamp of myStamps) {
         html += `<tr><td>${stamp.face_value}</td>
-        <td>€${stamp.face_value[0] === 'L' ? (stamp.value / 100).toFixed(3) : (stamp.value / 100).toFixed(2)}</td>
+        <td>€${(stamp.value / 100).toFixed(2)}</td>
         <td>${stamp.number}</td>
         <td>€${(stamp.number * stamp.value / 100).toFixed(2)}</td>
         <td><label><input type=radio name=stamp onclick="francobollo_da_usare = '${stamp.face_value}'" > Usa questo francobollo</label></td>
@@ -143,8 +155,7 @@ function addStamps() {
     if (number % 1 !== 0) { alert("Quantity must be a whole number"); return }
     if (lire.checked) {
         face_value = `L.${stampValue.value}`
-        value = (100 * stampValue.value / 1936.27)
-
+        value = lireToCents(stampValue.value)
 
     } else if (euro.checked) {
 
@@ -301,13 +312,13 @@ function calculate_stamps(stamps, postage, numberOfStamps) {
     let range = 0;
     while (postage + range <= stamps[0].value * numberOfStamps) {
         let current_number_of_stamps = 1;
-        stampsFiltered = stamps.filter(({ value }) => Math.round(value) <= postage + range)
+        stampsFiltered = stamps.filter(({ value }) => value <= postage + range)
         while (current_number_of_stamps <= numberOfStamps) {
             const stamps_combinations = combRep(stampsFiltered, current_number_of_stamps);
             for (const arr of stamps_combinations) {
                 const gg = arr.reduce((a, b) => ({ sum: a.sum + b.value, count: { ...a.count, [b.face_value]: ((a.count[b.face_value] || 0) + 1) } }), { sum: 0, count: {} })
                 if (
-                    Math.round(gg.sum) === postage + range
+                    gg.sum === postage + range
                     && Object.keys(gg.count).every(
                         x => (gg.count[x] <= arr.find(stamp => stamp.face_value === x).number)
                     ) && (francobollo_da_usare ? arr.some(stamp => stamp.face_value === francobollo_da_usare) : true)) {
